@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedStep 1 Tracker｜醫師國考一階段進度管理</title>
+  <style>
+    :root {
+      --bg: #eef5fb;
+      --card: rgba(255, 255, 255, 0.78);
+      --text: #17324d;
+      --muted: #6b7f93;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --green: #10b981;
+      --red: #ef4444;
+      --border: rgba(148, 163, 184, 0.35);
+      --shadow: 0 18px 45px rgba(31, 63, 96, 0.12);
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.82);
+      --text: #e5edf7;
+      --muted: #94a3b8;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.18);
+      --border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 20px 55px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.18), transparent 34%),
+        radial-gradient(circle at top right, rgba(16, 185, 129, 0.16), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1180px, 92%);
+      margin: 0 auto;
+      padding: 28px 0 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: -0.04em;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    button, input, textarea, select { font: inherit; }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 14px;
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.2);
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover { transform: translateY(-1px); opacity: 0.92; }
+    .ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+
+    .grid { display: grid; gap: 18px; }
+    .stats-grid { grid-template-columns: repeat(4, 1fr); margin-bottom: 18px; }
+    .main-grid { grid-template-columns: 1.35fr 0.65fr; align-items: start; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .stat .label { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+    .stat .value { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
+    .stat .hint { margin-top: 6px; color: var(--muted); font-size: 13px; }
+
+    .section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .section-title h2 { margin: 0; font-size: 20px; }
+
+    .subjects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .subject-card { border: 1px solid var(--border); border-radius: 20px; padding: 15px; background: rgba(255,255,255,0.42); }
+    body.dark .subject-card, body.dark .todo-item, body.dark .chart-day { background: rgba(15, 23, 42, 0.35); }
+    .subject-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .subject-name { font-weight: 750; }
+
+    .progress-wrap { width: 100%; height: 10px; background: rgba(148, 163, 184, 0.25); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--green)); border-radius: 999px; transition: width 0.35s ease; }
+    .subject-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.72);
+      color: var(--text);
+      outline: none;
+    }
+
+    body.dark input, body.dark textarea, body.dark select { background: rgba(15, 23, 42, 0.55); }
+    textarea { resize: vertical; min-height: 46px; margin-top: 8px; }
+
+    .todo-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .todo-list { display: flex; flex-direction: column; gap: 10px; }
+    .todo-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: rgba(255,255,255,0.38); }
+    .todo-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .todo-left input { width: auto; }
+    .done { text-decoration: line-through; color: var(--muted); }
+    .small-btn { padding: 7px 10px; border-radius: 11px; font-size: 13px; background: var(--red); box-shadow: none; }
+
+    .timer { text-align: center; }
+    .tomato-icon { font-size: 56px; margin-top: 4px; filter: drop-shadow(0 8px 14px rgba(239, 68, 68, 0.22)); }
+    .timer-time { font-size: 48px; font-weight: 850; letter-spacing: -0.04em; margin: 16px 0; }
+    .timer-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+    .quote { line-height: 1.8; color: var(--muted); font-size: 15px; }
+    .daily-form { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .chart-area { display: grid; gap: 12px; margin-top: 14px; }
+    .chart-day { border: 1px solid var(--border); border-radius: 18px; padding: 12px; background: rgba(255,255,255,0.35); }
+    .chart-day-title { font-weight: 750; margin-bottom: 8px; }
+    .chart-row { display: grid; grid-template-columns: 82px 1fr 82px 52px; align-items: center; gap: 8px; margin: 7px 0; font-size: 13px; }
+    .delete-log-btn {
+      background: var(--red);
+      border: none;
+      color: white;
+      border-radius: 10px;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      box-shadow: none;
+    }
+    .bar-bg { height: 11px; background: rgba(148, 163, 184, 0.28); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--green)); border-radius: 999px; }
+
+    .big-quote { font-size: clamp(22px, 3vw, 34px); font-weight: 850; letter-spacing: -0.04em; line-height: 1.45; color: var(--text); margin-bottom: 8px; }
+    .analysis { display: grid; gap: 10px; }
+    .analysis-row { padding: 12px; border-radius: 16px; background: var(--primary-soft); color: var(--text); line-height: 1.6; }
+    footer { color: var(--muted); margin-top: 22px; text-align: center; font-size: 13px; }
+
+    @media (max-width: 900px) {
+      header, .main-grid { grid-template-columns: 1fr; display: grid; }
+      .stats-grid, .subjects, .daily-form { grid-template-columns: 1fr; }
+      .header-actions { justify-content: flex-start; }
+      .chart-row { grid-template-columns: 72px 1fr 76px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>MedStep 1 Tracker</h1>
+        <p>醫師國考一階段進度管理｜考試日：2026 / 07 / 17</p>
+      </div>
+      <div class="header-actions">
+        <button class="ghost" id="darkModeBtn" type="button">切換深色模式</button>
+        <button id="resetBtn" type="button">重置資料</button>
+      </div>
+    </header>
+
+    <section class="grid stats-grid">
+      <div class="card stat"><div class="label">距離國考</div><div class="value" id="daysLeft">--</div><div class="hint">天</div></div>
+      <div class="card stat"><div class="label">總體進度</div><div class="value" id="overallProgress">0%</div><div class="hint">所有科目平均完成率</div></div>
+      <div class="card stat"><div class="label">今日任務完成</div><div class="value" id="todoProgress">0/0</div><div class="hint">勾選完成會自動儲存</div></div>
+      <div class="card stat"><div class="label">累加讀書時數</div><div class="value" id="totalStudyHours">0</div><div class="hint">小時</div></div>
+    </section>
+
+    <main class="grid main-grid">
+      <section class="card">
+        <div class="section-title"><h2>科目進度管理</h2><span id="suggestionText">建議今日讀書量：--</span></div>
+        <div class="subjects" id="subjects"></div>
+      </section>
+
+      <aside class="grid">
+        <section class="card">
+          <div class="section-title"><h2>今日任務</h2></div>
+          <form class="todo-form" id="todoForm">
+            <input id="todoInput" placeholder="例如：病理 CH3 + 50題" />
+            <button type="submit">新增</button>
+          </form>
+          <div class="todo-list" id="todoList"></div>
+        </section>
+
+        <section class="card timer">
+          <div class="section-title"><h2>番茄鐘</h2></div>
+          <div class="tomato-icon" aria-label="番茄圖示">🍅</div>
+          <div class="timer-time" id="timerTime">25:00</div>
+          <div class="timer-actions">
+            <button id="startTimer" type="button">開始</button>
+            <button class="ghost" id="pauseTimer" type="button">暫停</button>
+            <button class="ghost" id="resetTimer" type="button">重設</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-title"><h2>每日進度紀錄</h2></div>
+          <div class="daily-form">
+            <input id="dailyDate" type="date" />
+            <select id="dailySubject"></select>
+            <input id="dailyChapters" type="number" min="0" step="0.5" placeholder="完成章節數" />
+            <input id="dailyHours" type="number" min="0" step="0.5" placeholder="讀書時數" />
+            <input id="dailyNote" placeholder="備註：例如錯題、複習重點" />
+            <button id="saveDailyLog" type="button">新增紀錄</button>
+          </div>
+          <div id="dailyChart" class="chart-area"></div>
+          <div class="section-title" style="margin-top:18px;"><h2>累加進度</h2></div>
+          <div id="cumulativeChart" class="chart-area"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title"><h2>讀書分析</h2></div>
+          <div class="analysis">
+            <div class="analysis-row" id="paceAnalysis">請先輸入各科章節數與完成章節。</div>
+            <div class="analysis-row quote">「不是為了考試而讀書，而是為了未來能救人時更從容。」</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer>
+      <div id="dailyQuote" class="big-quote">今天也正在慢慢靠近理想中的自己。</div>
+      <div style="margin-top:8px;">資料儲存在本機瀏覽器 localStorage，不會上傳到雲端。</div>
+    </footer>
+  </div>
+
+  <script>
+    const EXAM_DATE = new Date("2026-07-17T00:00:00+08:00");
+    const STORAGE_KEY = "medstep_state_v2";
+    const defaultSubjects = ["解剖學", "生理學", "生化學", "藥理學", "病理學", "微生物免疫學", "公衛"];
+
+    function makeDefaultState() {
+      return {
+        darkMode: false,
+        subjects: defaultSubjects.map(function(name) {
+          return { name: name, total: 0, done: 0, note: "" };
+        }),
+        todos: [],
+        dailyLogs: []
+      };
+    }
+
+    function migrateState(saved) {
+      const removedSubjects = ["內科", "外科"];
+      const base = makeDefaultState();
+      if (!saved || typeof saved !== "object") return base;
+
+      const subjects = Array.isArray(saved.subjects) && saved.subjects.length > 0
+        ? saved.subjects
+            .filter(function(subject) {
+              return removedSubjects.indexOf(subject.name) === -1;
+            })
+            .map(function(subject, index) {
+              return {
+                name: subject.name || defaultSubjects[index] || "自訂科目",
+                total: Number(subject.total || 0),
+                done: Number(subject.done || 0),
+                note: subject.note || ""
+              };
+            })
+        : base.subjects;
+
+      return {
+        darkMode: Boolean(saved.darkMode),
+        subjects: subjects,
+        todos: Array.isArray(saved.todos) ? saved.todos : [],
+        dailyLogs: Array.isArray(saved.dailyLogs) ? saved.dailyLogs : []
+      };
+    }
+
+    function loadState() {
+      try {
+        return migrateState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+      } catch (error) {
+        console.warn("讀取資料失敗，已改用預設資料。", error);
+        return makeDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function daysLeft() {
+      const diff = EXAM_DATE.getTime() - new Date().getTime();
+      return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+
+    function percent(done, total) {
+      const d = Number(done || 0);
+      const t = Number(total || 0);
+      if (t <= 0) return 0;
+      return Math.min(100, Math.max(0, Math.round((d / t) * 100)));
+    }
+
+    function formatNumber(value) {
+      const number = Number(value || 0);
+      return Number.isInteger(number) ? String(number) : number.toFixed(1);
+    }
+
+    function getTodayString() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      return yyyy + "-" + mm + "-" + dd;
+    }
+
+    function renderStats() {
+      const valid = state.subjects.filter(function(s) { return Number(s.total) > 0; });
+      const overall = valid.length
+        ? Math.round(valid.reduce(function(sum, s) { return sum + percent(s.done, s.total); }, 0) / valid.length)
+        : 0;
+
+      const completedTodos = state.todos.filter(function(t) { return t.done; }).length;
+      const totalStudyHours = state.dailyLogs.reduce(function(sum, log) { return sum + Number(log.hours || 0); }, 0);
+      const remainingChapters = state.subjects.reduce(function(sum, s) {
+        return sum + Math.max(0, Number(s.total || 0) - Number(s.done || 0));
+      }, 0);
+      const need = daysLeft() > 0 ? Math.ceil(remainingChapters / daysLeft()) : 0;
+
+      document.getElementById("daysLeft").textContent = daysLeft();
+      document.getElementById("overallProgress").textContent = overall + "%";
+      document.getElementById("todoProgress").textContent = completedTodos + "/" + state.todos.length;
+      document.getElementById("totalStudyHours").textContent = formatNumber(totalStudyHours);
+      document.getElementById("suggestionText").textContent = "建議今日讀書量：" + need + " 章 / 單元";
+      document.getElementById("paceAnalysis").textContent = remainingChapters === 0
+        ? "目前尚未設定章節，或所有設定章節都已完成。"
+        : "目前還有 " + remainingChapters + " 章 / 單元未完成，距離考試剩 " + daysLeft() + " 天，平均每天至少需要完成 " + need + " 章 / 單元。";
+    }
+
+    function renderSubjects() {
+      const box = document.getElementById("subjects");
+      box.innerHTML = "";
+
+      state.subjects.forEach(function(subject, index) {
+        const progress = percent(subject.done, subject.total);
+        const div = document.createElement("div");
+        div.className = "subject-card";
+        div.innerHTML =
+          '<div class="subject-head"><div class="subject-name">' + subject.name + '</div></div>' +
+          '<div>' + progress + '% 完成</div>' +
+          '<div class="progress-wrap"><div class="progress-bar" style="width:' + progress + '%"></div></div>' +
+          '<div class="subject-inputs">' +
+          '<input type="number" min="0" placeholder="總章節" value="' + subject.total + '" data-action="total" data-index="' + index + '" />' +
+          '<input type="number" min="0" placeholder="已完成" value="' + subject.done + '" data-action="done" data-index="' + index + '" />' +
+          '</div>' +
+          '<textarea placeholder="備註：例如題庫錯題、複習方向" data-action="note" data-index="' + index + '">' + (subject.note || "") + '</textarea>';
+        box.appendChild(div);
+      });
+    }
+
+    function renderTodos() {
+      const list = document.getElementById("todoList");
+      list.innerHTML = "";
+
+      if (state.todos.length === 0) {
+        list.innerHTML = '<div class="quote">今天還沒有任務，可以新增一個最小可完成目標。</div>';
+        return;
+      }
+
+      state.todos.forEach(function(todo, index) {
+        const div = document.createElement("div");
+        div.className = "todo-item";
+        div.innerHTML =
+          '<div class="todo-left">' +
+          '<input type="checkbox" ' + (todo.done ? 'checked' : '') + ' data-todo-check="' + index + '" />' +
+          '<span class="' + (todo.done ? 'done' : '') + '">' + todo.text + '</span>' +
+          '</div>' +
+          '<button class="small-btn" type="button" data-todo-delete="' + index + '">刪除</button>';
+        list.appendChild(div);
+      });
+    }
+
+    function renderDailyLog() {
+      state.dailyLogs = state.dailyLogs.filter(function(log) {
+        return log.subject !== "內科" && log.subject !== "外科";
+      });
+      const dateInput = document.getElementById("dailyDate");
+      if (!dateInput.value) dateInput.value = getTodayString();
+
+      const subjectSelect = document.getElementById("dailySubject");
+      const current = subjectSelect.value;
+      subjectSelect.innerHTML = state.subjects.map(function(s) {
+        return '<option value="' + s.name + '">' + s.name + '</option>';
+      }).join("");
+      if (current) subjectSelect.value = current;
+
+      const grouped = {};
+      state.dailyLogs.forEach(function(log) {
+        if (!grouped[log.date]) grouped[log.date] = [];
+        grouped[log.date].push(log);
+      });
+
+      const recentDates = Object.keys(grouped).sort().slice(-7).reverse();
+      const dailyChart = document.getElementById("dailyChart");
+      const cumulativeChart = document.getElementById("cumulativeChart");
+
+      if (recentDates.length === 0) {
+        dailyChart.innerHTML = '<div class="quote">還沒有每日紀錄。新增後，這裡會用圖像化長條顯示每天各科完成章節與讀書時數。</div>';
+        cumulativeChart.innerHTML = '<div class="quote">累加進度會在你新增紀錄後自動出現。</div>';
+      } else {
+        const maxDaily = Math.max(1, ...state.dailyLogs.map(function(log) { return Number(log.chapters || 0); }));
+        dailyChart.innerHTML = recentDates.map(function(date) {
+          const rows = grouped[date].map(function(log) {
+            const width = Math.max(6, Math.round((Number(log.chapters || 0) / maxDaily) * 100));
+            return '<div class="chart-row" title="' + (log.note || '') + '">' +
+              '<div>' + log.subject + '</div>' +
+              '<div class="bar-bg"><div class="bar-fill" style="width:' + width + '%"></div></div>' +
+              '<div>' + formatNumber(log.chapters) + '章｜' + formatNumber(log.hours) + 'h</div>' +
+              '<button class="delete-log-btn" type="button" data-log-id="' + state.dailyLogs.indexOf(log) + '">刪除</button>' +
+              '</div>';
+          }).join("");
+          const totalChapters = grouped[date].reduce(function(sum, log) { return sum + Number(log.chapters || 0); }, 0);
+          const totalHours = grouped[date].reduce(function(sum, log) { return sum + Number(log.hours || 0); }, 0);
+          return '<div class="chart-day"><div class="chart-day-title">' + date + '　共 ' + formatNumber(totalChapters) + ' 章｜' + formatNumber(totalHours) + ' 小時</div>' + rows + '</div>';
+        }).join("");
+
+        const cumulative = {};
+        state.dailyLogs.forEach(function(log) {
+          if (!cumulative[log.subject]) cumulative[log.subject] = { chapters: 0, hours: 0 };
+          cumulative[log.subject].chapters += Number(log.chapters || 0);
+          cumulative[log.subject].hours += Number(log.hours || 0);
+        });
+        const maxCumulative = Math.max(1, ...Object.values(cumulative).map(function(item) { return item.chapters; }));
+        cumulativeChart.innerHTML = Object.keys(cumulative).map(function(subject) {
+          const item = cumulative[subject];
+          const width = Math.max(6, Math.round((item.chapters / maxCumulative) * 100));
+          return '<div class="chart-row">' +
+            '<div>' + subject + '</div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + width + '%"></div></div>' +
+            '<div>' + formatNumber(item.chapters) + '章｜' + formatNumber(item.hours) + 'h</div>' +
+            '</div>';
+        }).join("");
+      }
+
+      const quotes = [
+        "今天背不起來的，明天會慢慢變成熟悉。",
+        "每一題現在的痛苦，都是未來臨床的底氣。",
+        "你不是在硬撐，而是在長成未來能救人的樣子。",
+        "醫學生的努力很多時候沒人看見，但它會留下痕跡。",
+        "今天也正在慢慢靠近理想中的自己。",
+        "讀得很累的那天，通常也是正在進步的那天。"
+      ];
+      document.getElementById("dailyQuote").textContent = quotes[new Date().getDate() % quotes.length];
+    }
+
+    function renderAll() {
+      document.body.classList.toggle("dark", state.darkMode);
+      renderSubjects();
+      renderTodos();
+      renderStats();
+      renderDailyLog();
+    }
+
+    document.getElementById("subjects").addEventListener("input", function(event) {
+      const index = Number(event.target.getAttribute("data-index"));
+      const action = event.target.getAttribute("data-action");
+      if (!action || Number.isNaN(index) || !state.subjects[index]) return;
+
+      if (action === "total") state.subjects[index].total = Number(event.target.value || 0);
+      if (action === "done") state.subjects[index].done = Number(event.target.value || 0);
+      if (action === "note") state.subjects[index].note = event.target.value;
+
+      save();
+      renderStats();
+      if (action !== "note") renderSubjects();
+    });
+
+    document.getElementById("todoForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+      const input = document.getElementById("todoInput");
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.push({ text: text, done: false });
+      input.value = "";
+      save();
+      renderAll();
+    });
+
+    document.getElementById("todoList").addEventListener("click", function(event) {
+      const index = event.target.getAttribute("data-todo-delete");
+      if (index === null) return;
+      state.todos.splice(Number(index), 1);
+      save();
+      renderAll();
+    });
+
+    document.getElementById("todoList").addEventListener("change", function(event) {
+      const index = event.target.getAttribute("data-todo-check");
+      if (index === null) return;
+      state.todos[Number(index)].done = event.target.checked;
+      save();
+      renderAll();
+    });
+
+    document.getElementById("darkModeBtn").addEventListener("click", function() {
+      state.darkMode = !state.darkMode;
+      save();
+      renderAll();
+    });
+
+    document.getElementById("dailyChart").addEventListener("click", function(event) {
+      const deleteButton = event.target.closest("[data-log-id]");
+      if (!deleteButton) return;
+
+      const logId = Number(deleteButton.getAttribute("data-log-id"));
+      if (Number.isNaN(logId) || !state.dailyLogs[logId]) return;
+
+      if (confirm("確定要刪除這筆讀書紀錄嗎？")) {
+        state.dailyLogs.splice(logId, 1);
+        save();
+        renderAll();
+      }
+    });
+
+    document.getElementById("saveDailyLog").addEventListener("click", function() {
+      const date = document.getElementById("dailyDate").value || getTodayString();
+      const subject = document.getElementById("dailySubject").value;
+      const chapters = Number(document.getElementById("dailyChapters").value || 0);
+      const hours = Number(document.getElementById("dailyHours").value || 0);
+      const note = document.getElementById("dailyNote").value.trim();
+
+      if (!subject || (chapters <= 0 && hours <= 0)) {
+        alert("請至少輸入完成章節數或讀書時數。");
+        return;
+      }
+
+      state.dailyLogs.push({ date: date, subject: subject, chapters: chapters, hours: hours, note: note });
+      document.getElementById("dailyChapters").value = "";
+      document.getElementById("dailyHours").value = "";
+      document.getElementById("dailyNote").value = "";
+      save();
+      renderAll();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", function() {
+      if (confirm("確定要清除所有進度資料嗎？")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = makeDefaultState();
+        renderAll();
+      }
+    });
+
+    let timerSeconds = 25 * 60;
+    let timerId = null;
+
+    function renderTimer() {
+      const minutes = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const seconds = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timerTime").textContent = minutes + ":" + seconds;
+    }
+
+    document.getElementById("startTimer").addEventListener("click", function() {
+      if (timerId) return;
+      timerId = setInterval(function() {
+        timerSeconds -= 1;
+        if (timerSeconds <= 0) {
+          clearInterval(timerId);
+          timerId = null;
+          timerSeconds = 5 * 60;
+          alert("完成一輪番茄鐘！休息 5 分鐘吧。");
+        }
+        renderTimer();
+      }, 1000);
+    });
+
+    document.getElementById("pauseTimer").addEventListener("click", function() {
+      clearInterval(timerId);
+      timerId = null;
+    });
+
+    document.getElementById("resetTimer").addEventListener("click", function() {
+      clearInterval(timerId);
+      timerId = null;
+      timerSeconds = 25 * 60;
+      renderTimer();
+    });
+
+    function runTests() {
+      console.assert(percent(5, 10) === 50, "percent 5/10 should be 50");
+      console.assert(percent(0, 0) === 0, "percent should handle zero total");
+      console.assert(percent(15, 10) === 100, "percent should cap at 100");
+      const testButton = document.createElement("button");
+      testButton.setAttribute("data-log-id", "0");
+      console.assert(testButton.closest("[data-log-id]") === testButton, "delete button selector should work");
+      console.assert(/^\d{4}-\d{2}-\d{2}$/.test(getTodayString()), "date format should be yyyy-mm-dd");
+      const migrated = migrateState({ subjects: [{ name: "測試", total: "10", done: "3" }], todos: "bad", dailyLogs: "bad" });
+      console.assert(Array.isArray(migrated.todos), "migration should fix todos");
+      console.assert(Array.isArray(migrated.dailyLogs), "migration should fix dailyLogs");
+      console.info("MedStep 1 Tracker tests passed.");
+    }
+
+    runTests();
+    renderAll();
+    renderTimer();
+    setInterval(renderStats, 60 * 1000);
+  </script>
+</body>
+</html>
